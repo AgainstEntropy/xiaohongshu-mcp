@@ -240,6 +240,8 @@ func registerTools(server *mcp.Server, appServer *AppServer) {
 		}),
 	)
 
+	registerDraftTool(server, appServer)
+
 	// 工具 4: 发布内容
 	publishContentSchema, err := jsonschema.For[PublishContentArgs](nil)
 	if err != nil {

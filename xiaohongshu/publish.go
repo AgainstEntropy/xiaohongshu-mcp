@@ -321,6 +321,9 @@ func waitForUploadComplete(page *rod.Page, expectedCount int) error {
 	lastLogCount := expectedCount - 1
 
 	for time.Since(start) < maxWaitTime {
+		if err := page.GetContext().Err(); err != nil {
+			return err
+		}
 		uploadedImages, err := page.Elements(".img-preview-area .pr")
 		if err != nil {
 			time.Sleep(checkInterval)
@@ -343,7 +346,8 @@ func waitForUploadComplete(page *rod.Page, expectedCount int) error {
 	return errors.Errorf("第%d张图片上传超时(60s)，请检查网络连接和图片大小", expectedCount)
 }
 
-func submitPublish(ctx context.Context, page *rod.Page, title, content string, tags []string, atUsers []string, scheduleTime *time.Time, isOriginal bool, isAIGenerated bool, visibility string, products []string) error {
+// fillEditor 只填正文相关字段，暂存和发布各自处理后续操作。
+func fillEditor(ctx context.Context, page *rod.Page, title, content string, tags, atUsers []string) error {
 	titleElem, err := page.Element("div.d-input input")
 	if err != nil {
 		return errors.Wrap(err, "查找标题输入框失败")
@@ -389,6 +393,13 @@ func submitPublish(ctx context.Context, page *rod.Page, title, content string, t
 		return err
 	}
 	slog.Info("检查正文长度：通过")
+	return nil
+}
+
+func submitPublish(ctx context.Context, page *rod.Page, title, content string, tags []string, atUsers []string, scheduleTime *time.Time, isOriginal bool, isAIGenerated bool, visibility string, products []string) error {
+	if err := fillEditor(ctx, page, title, content, tags, atUsers); err != nil {
+		return err
+	}
 
 	if scheduleTime != nil {
 		if err := setSchedulePublish(ctx, page, *scheduleTime); err != nil {
@@ -476,6 +487,9 @@ func waitForPublishButtonClickable(page *rod.Page, maxWait time.Duration) (*publ
 	slog.Info("开始等待发布按钮可点击")
 
 	for time.Since(start) < maxWait {
+		if err := page.GetContext().Err(); err != nil {
+			return nil, err
+		}
 		btn, disabledReason, err := findPublishButton(page)
 		if err != nil {
 			slog.Warn("查找发布按钮失败，继续等待", "error", err)

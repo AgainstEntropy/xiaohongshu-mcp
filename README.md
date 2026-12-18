@@ -10,6 +10,40 @@
 
 MCP for 小红书 / xiaohongshu.com。让你的 AI 助手直接访问小红书数据。
 
+### 本分支新增的草稿箱功能
+
+`save_draft` 会把素材上传到小红书创作中心，在专用 Chromium 里点「暂存离开」。它只新建图文或视频草稿，不调用发布工具，不接受定时或可见范围参数。**草稿保存在运行 MCP 的机器上**，日常 Chrome 与手机 App 的草稿箱相互独立。已有草稿请在原浏览器中编辑。
+
+从本分支构建，使用已有登录会话。在同一个工作目录运行以下命令，或用 `COOKIES_PATH` 指向会话文件。以下示例要求预先设置 `AUTH_TOKEN`。
+
+```sh
+go build -o bin/xhs-draft-mcp .
+AUTH_TOKEN="${AUTH_TOKEN:?请先设置访问令牌}" ./bin/xhs-draft-mcp -port 127.0.0.1:18060
+```
+
+在 MCP 客户端调用 `save_draft`。图文示例如下。
+
+```json
+{
+  "title": "周末的散步路线",
+  "content": "沿河走过三座桥，最后一段有树荫。",
+  "images": ["/path/to/cover.png", "/path/to/map.png"],
+  "tags": ["散步"]
+}
+```
+
+视频用 `"video": "/path/to/clip.mp4"` 替换整个 `images` 字段。只接受本地绝对路径。可选 `tags`、`is_ai_generated` 和 `is_original`，两项声明默认关闭，须按实际内容和本人授权设置。暂不支持用此工具修改旧稿或选择合集。
+
+存稿前检查同类型的标题和容量。存稿后重进草稿箱，对照原列表、类型、标题和新增 ID。只有确认新增一条才报告成功。若失败或超时，先人工核对，避免重复操作。用以下命令打开同一草稿箱，复核媒体、正文、话题、合集和声明。查看窗口关闭后再调用存稿。
+
+```sh
+./bin/xhs-draft-mcp -open-drafts
+```
+
+浏览器数据默认存放在系统用户配置目录的 `xiaohongshu-mcp/draft-profile` 下。可设置绝对路径 `XHS_DRAFT_DIR` 指定父目录，查看与存稿要用相同配置。不同账号请分开目录。该目录含敏感会话与草稿，勿提交或共享。清除浏览器数据会丢失草稿，请保留素材原件。
+
+运行 `go test ./...` 检查参数和条目核对逻辑。运行 `go test -tags integration ./xiaohongshu -run '^TestDraft.*Local$'` 在临时 Chromium 目录中测试图文、视频、跨进程读回和按钮保护。测试使用模拟页面和虚拟会话，不验证线上账号。
+
 ### 🚀 快速开始：选择最适合你的版本
 
 > [!IMPORTANT]

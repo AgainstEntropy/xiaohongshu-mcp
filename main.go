@@ -15,13 +15,15 @@ var version = "dev"
 
 func main() {
 	var (
-		headless bool
-		port     string
-		token    string
+		headless   bool
+		openDrafts bool
+		port       string
+		token      string
 	)
 	flag.BoolVar(&headless, "headless", true, "是否无头模式")
 	flag.StringVar(&port, "port", ":18060", "端口")
 	flag.StringVar(&token, "token", "", "鉴权 Token，留空则读取 AUTH_TOKEN")
+	flag.BoolVar(&openDrafts, "open-drafts", false, "打开专用浏览器的草稿箱，不启动 MCP 服务")
 	flag.Parse()
 	if token == "" {
 		token = os.Getenv("AUTH_TOKEN")
@@ -42,6 +44,13 @@ func main() {
 	configs.SetFingerprintSeed(configs.ResolveFingerprintSeed(
 		cookies.NewLoadCookie(cookies.GetCookiesFilePath())))
 	configs.SetProxy(configs.ProxyFromEnv())
+
+	if openDrafts {
+		if err := showDraftBox(); err != nil {
+			logrus.Fatal(err)
+		}
+		return
+	}
 
 	// 初始化服务
 	xiaohongshuService := NewXiaohongshuService()
